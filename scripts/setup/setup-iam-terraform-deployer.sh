@@ -118,23 +118,24 @@ aws configure set profile.terraform-deployer.region "ap-southeast-1"
 # ============================================
 
 echo ""
-echo "=== Verification ==="
-echo "Testing sts:AssumeRole (sẽ hỏi MFA code)..."
-aws sts assume-role \
-  --role-arn "arn:aws:iam::$ACCOUNT_ID:role/$ROLE_NAME" \
-  --role-session-name "TerraformSetup" \
-  --profile terraform-deployer \
-  --duration-seconds 3600
+echo "=== Next steps ==="
+echo "Skip live assume-role test until an MFA device is assigned to $USER_NAME."
 
 echo ""
 echo "=== Done ==="
 echo "User:    $USER_NAME (MFA enforced, only sts:AssumeRole)"
 echo "Role:    $ROLE_NAME (scoped deployment policy)"
 echo ""
-echo "To use Terraform:"
+echo "To use Terraform after MFA is assigned:"
 echo "  export AWS_PROFILE=terraform-deployer"
-echo "  # Provider will auto-assume role TerraformDeployRole"
-echo "  cd terraform/prod && terraform plan"
+echo "  cd terraform/prod"
+echo "  terraform init -backend-config=\"bucket=<state-bucket>\" \\"
+echo "    -backend-config=\"key=bounty-infra/prod.tfstate\" \\"
+echo "    -backend-config=\"region=ap-southeast-1\" \\"
+echo "    -backend-config=\"use_lockfile=true\" \\"
+echo "    -backend-config=\"assume_role.role_arn=arn:aws:iam::$ACCOUNT_ID:role/$ROLE_NAME\" \\"
+echo "    -backend-config=\"assume_role.session_name=TerraformBackendSession\""
+echo "  terraform plan -var=\"terraform_deploy_role_arn=arn:aws:iam::$ACCOUNT_ID:role/$ROLE_NAME\""
 echo ""
 echo "⚠️  Important: setup MFA device for user $USER_NAME via Console:"
 echo "   https://$ACCOUNT_ID.signin.aws.amazon.com/console"

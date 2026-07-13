@@ -8,7 +8,7 @@ on:
       - 'lambda/**'
 
 env:
-  TF_VERSION: '1.6.0'
+  TF_VERSION: '1.10.0'
   AWS_REGION: 'ap-southeast-1'
 
 jobs:
@@ -25,6 +25,8 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
+          # This should be a GitHub OIDC bootstrap role with sts:AssumeRole
+          # permission into TERRAFORM_DEPLOY_ROLE_ARN.
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
@@ -49,11 +51,13 @@ jobs:
             -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
             -backend-config="key=bounty-infra/${{ steps.env.outputs.env }}.tfstate" \
             -backend-config="region=${{ env.AWS_REGION }}" \
-            -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
+            -backend-config="use_lockfile=true" \
+            -backend-config="assume_role.role_arn=${{ secrets.TERRAFORM_DEPLOY_ROLE_ARN }}" \
+            -backend-config="assume_role.session_name=TerraformBackendSession"
 
       - name: Terraform Plan
         working-directory: terraform/${{ steps.env.outputs.env }}
-        run: terraform plan -out=tfplan -no-color
+        run: terraform plan -out=tfplan -no-color -var="terraform_deploy_role_arn=${{ secrets.TERRAFORM_DEPLOY_ROLE_ARN }}"
 
       - name: Terraform Apply
         working-directory: terraform/${{ steps.env.outputs.env }}

@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - AWS Account with appropriate permissions
-- Terraform >= 1.6.0
+- Terraform >= 1.10.0
 - AWS CLI configured
 - Domain name (optional, for HTTPS)
 - GitHub Personal Access Token (for private repo clone)
@@ -27,7 +27,7 @@ bash scripts/setup/setup-iam-terraform-deployer.sh
 export AWS_PROFILE=terraform-deployer
 ```
 
-> **Security**: User `terraform-deployer` chỉ có quyền `sts:AssumeRole`. Terraform provider tự động assume role `TerraformDeployRole` để nhận temporary credentials. Không có AdministratorAccess.
+> **Security**: `TerraformDeployRole` phải tồn tại trước khi chạy Terraform. S3 backend và provider đều assume role này; profile/user gốc chỉ cần quyền `sts:AssumeRole` kèm MFA.
 
 ## Step 2: Bootstrap State Backend
 
@@ -43,16 +43,11 @@ aws s3api put-bucket-encryption \
   --bucket bounty-tf-state-<your-name> \
   --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSE":"AES256"}}]}'
 
-# Create DynamoDB lock table
-aws dynamodb create-table \
-  --table-name bounty-tf-lock \
-  --attribute-definitions AttributeName=LockID,AttributeType=S \
-  --key-schema AttributeName=LockID,KeyType=HASH \
-  --billing-mode PAY_PER_REQUEST \
-  --region us-east-1
+# Terraform S3 backend uses native lockfile:
+#   terraform init -backend-config="use_lockfile=true"
 ```
 
-> **Note**: Các lệnh trên cần S3 + DynamoDB permissions. Nếu user `terraform-deployer` chưa có (do AssumeRoleOnly policy), tạm thời dùng root session cho bước này, hoặc dùng AWS Console.
+> **Note**: Các lệnh trên cần S3 permissions. Nếu user `terraform-deployer` chưa có quyền tạo/cấu hình bucket, tạm thời dùng root session cho bước này, hoặc dùng AWS Console.
 
 ## Step 3: Create Secrets
 
@@ -108,16 +103,19 @@ terraform init \
   -backend-config="bucket=bounty-tf-state-<your-name>" \
   -backend-config="key=bounty-infra/prod.tfstate" \
   -backend-config="region=ap-southeast-1" \
-  -backend-config="dynamodb_table=bounty-tf-lock"
+  -backend-config="use_lockfile=true" \
+  -backend-config="assume_role.role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole" \
+  -backend-config="assume_role.session_name=TerraformBackendSession"
 
 # Plan
-terraform plan -out=tfplan
+terraform plan -out=tfplan \
+  -var="terraform_deploy_role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole"
 
 # Apply
 terraform apply tfplan
 ```
 
-> Provider tự động assume role `TerraformDeployRole` qua config trong `backend.tf`.
+> Nếu `TerraformDeployRole` chưa tồn tại, chạy `scripts/setup/setup-iam-terraform-deployer.sh` bằng root/admin session trước. Đừng dùng long-lived admin credentials cho workflow bình thường.
 
 ## Step 7: Verify
 

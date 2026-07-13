@@ -14,7 +14,7 @@ data "aws_iam_policy_document" "dlm_assume_role" {
 resource "aws_iam_role" "dlm" {
   name               = "${var.project_name}-${var.environment}-dlm-role"
   assume_role_policy = data.aws_iam_policy_document.dlm_assume_role.json
-  tags = { Name = "${var.project_name}-${var.environment}-dlm-role" }
+  tags               = { Name = "${var.project_name}-${var.environment}-dlm-role" }
 }
 
 data "aws_iam_policy_document" "dlm_policy" {
@@ -36,7 +36,7 @@ resource "aws_iam_role_policy" "dlm" {
 }
 
 resource "aws_dlm_lifecycle_policy" "daily_snapshot" {
-  description        = "${var.project_name} ${var.environment} daily snapshot — 7-day retention"
+  description        = "${var.project_name} ${var.environment} daily snapshot - 7 day retention"
   execution_role_arn = aws_iam_role.dlm.arn
   state              = "ENABLED"
 
@@ -46,7 +46,11 @@ resource "aws_dlm_lifecycle_policy" "daily_snapshot" {
 
     schedule {
       name = "DailySnapshot_03UTC"
-      create_rule { interval = 24; interval_unit = "HOURS"; times = ["03:00"] }
+      create_rule {
+        interval      = 24
+        interval_unit = "HOURS"
+        times         = ["03:00"]
+      }
       retain_rule { count = 7 }
       copy_tags = true
       tags_to_add = {

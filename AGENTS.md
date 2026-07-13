@@ -9,7 +9,7 @@ Manages AWS infrastructure for 9-domain NestJS monolith across 3 EC2 instances.
 User (access key + MFA) → sts:AssumeRole → TerraformDeployRole (temporary credentials)
 ```
 
-Terraform provider tự động assume role. User `terraform-deployer` chỉ có quyền `sts:AssumeRole`.
+Provider và S3 backend assume `TerraformDeployRole`. Role này phải được tạo trước bằng `scripts/setup/setup-iam-terraform-deployer.sh`; user/profile gốc chỉ cần quyền `sts:AssumeRole`.
 
 ## Quick reference
 
@@ -24,9 +24,12 @@ terraform init \
   -backend-config="bucket=bounty-tf-state-<your-name>" \
   -backend-config="key=bounty-infra/prod.tfstate" \
   -backend-config="region=ap-southeast-1" \
-  -backend-config="dynamodb_table=bounty-tf-lock" \
+  -backend-config="use_lockfile=true" \
+  -backend-config="assume_role.role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole" \
+  -backend-config="assume_role.session_name=TerraformBackendSession" \
   -backend-config="profile=$AWS_PROFILE"
-terraform plan -out=tfplan
+terraform plan -out=tfplan \
+  -var="terraform_deploy_role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole"
 terraform apply tfplan
 
 # SSM sessions

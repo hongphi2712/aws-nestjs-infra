@@ -1,12 +1,13 @@
 AWS_PROFILE ?= terraform-deployer
 TF_STATE_BUCKET ?= bounty-tf-state-$(shell whoami)
-TF_LOCK_TABLE ?= bounty-tf-lock
 TF_REGION ?= ap-southeast-1
 TF_ROLE_ARN ?= arn:aws:iam::470226123486:role/TerraformDeployRole
 
 TF_BACKEND ?= -backend-config="bucket=$(TF_STATE_BUCKET)" \
               -backend-config="region=$(TF_REGION)" \
-              -backend-config="dynamodb_table=$(TF_LOCK_TABLE)" \
+              -backend-config="use_lockfile=true" \
+              -backend-config="assume_role.role_arn=$(TF_ROLE_ARN)" \
+              -backend-config="assume_role.session_name=TerraformBackendSession" \
               -backend-config="profile=$(AWS_PROFILE)"
 
 .PHONY: init plan apply destroy fmt lint docs setup-iam test

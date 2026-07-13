@@ -1,6 +1,9 @@
 variable "project_name" { type = string }
 variable "environment" { type = string }
-variable "cors_allowed_origins" { type = list(string), default = ["*"] }
+variable "cors_allowed_origins" {
+  type    = list(string)
+  default = ["*"]
+}
 
 resource "aws_s3_bucket" "poc" {
   bucket = "${var.project_name}-${var.environment}-poc"
@@ -23,14 +26,15 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "poc" {
 resource "aws_s3_bucket_lifecycle_configuration" "poc" {
   bucket = aws_s3_bucket.poc.id
   rule {
-    id = "expire-noncurrent-versions"; status = "Enabled"
+    id     = "expire-noncurrent-versions"
+    status = "Enabled"
     filter {}
     noncurrent_version_expiration { noncurrent_days = 7 }
   }
 }
 
 resource "aws_s3_bucket_public_access_block" "poc" {
-  bucket = aws_s3_bucket.poc.id
+  bucket                  = aws_s3_bucket.poc.id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true

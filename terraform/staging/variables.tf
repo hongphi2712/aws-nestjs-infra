@@ -18,6 +18,12 @@ variable "owner" {
   default = "devops"
 }
 
+variable "terraform_deploy_role_arn" {
+  description = "IAM role ARN Terraform must assume for all AWS API calls. Create it first with scripts/setup/setup-iam-terraform-deployer.sh."
+  type        = string
+  default     = "arn:aws:iam::470226123486:role/TerraformDeployRole"
+}
+
 variable "db_instance_type" {
   type    = string
   default = "t2.micro"
@@ -50,7 +56,7 @@ variable "web_origin" {
 
 variable "certbot_domain" {
   type    = string
-  default = "staging.bounty.example.com"
+  default = ""
 }
 
 variable "boilerplate_repo_url" {

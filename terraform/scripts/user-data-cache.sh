@@ -6,9 +6,19 @@ exec > >(tee -a "$LOGFILE") 2>&1
 
 echo "=== Cache bootstrap started: $(date) ==="
 
+export DEBIAN_FRONTEND=noninteractive
 apt-get update -y
 apt-get upgrade -y
-apt-get install -y ca-certificates curl awscli
+apt-get install -y ca-certificates curl unzip
+
+cd /tmp
+ARCH="$(uname -m)"
+[ "$ARCH" = "aarch64" ] && ARCH="arm64" || ARCH="x86_64"
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$${ARCH}.zip" -o awscliv2.zip
+unzip -q awscliv2.zip
+./aws/install
+rm -rf aws awscliv2.zip
+aws --version
 
 # Docker
 install -m 0755 -d /etc/apt/keyrings
@@ -88,7 +98,7 @@ ROLE=$(aws ec2 describe-tags --filters "Name=resource-id,Values=$INSTANCE_ID" "N
 ZONE_ID=$(aws ec2 describe-tags --filters "Name=resource-id,Values=$INSTANCE_ID" "Name=key,Values=Route53ZoneId" --query "Tags[0].Value" --output text 2>/dev/null || echo "${route53_zone_id}")
 ZONE_NAME=$(aws route53 get-hosted-zone --id "$ZONE_ID" --query "HostedZone.Name" --output text 2>/dev/null || echo "")
 if [ -n "$ZONE_NAME" ]; then
-  FQDN="${ROLE}.${ZONE_NAME}"
+  FQDN="$${ROLE}.$${ZONE_NAME}"
   aws route53 change-resource-record-sets --hosted-zone-id "$ZONE_ID" --change-batch "{\"Changes\":[{\"Action\":\"UPSERT\",\"ResourceRecordSet\":{\"Name\":\"$FQDN\",\"Type\":\"A\",\"TTL\":60,\"ResourceRecords\":[{\"Value\":\"$PRIVATE_IP\"}]}}]}"
   echo "DNS updated: $FQDN → $PRIVATE_IP"
 fi

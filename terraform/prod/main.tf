@@ -25,12 +25,8 @@ data "aws_ami" "ubuntu_24_04" {
   }
 }
 
-data "aws_secretsmanager_secret" "app_config" {
-  name = var.app_config_secret_name
-}
-
 data "aws_secretsmanager_secret_version" "app_config" {
-  secret_id = data.aws_secretsmanager_secret.app_config.id
+  secret_id = var.app_config_secret_name
 }
 
 locals {
@@ -43,13 +39,13 @@ locals {
 # ==============================================================================
 
 module "networking" {
-  source         = "../modules/networking"
-  project_name   = local.project_name
-  environment    = local.env
-  aws_region     = var.aws_region
-  vpc_cidr       = var.vpc_cidr
-  enable_ssh     = var.enable_ssh
-  ssh_allowed_cidr = var.ssh_allowed_cidr
+  source                  = "../modules/networking"
+  project_name            = local.project_name
+  environment             = local.env
+  aws_region              = var.aws_region
+  vpc_cidr                = var.vpc_cidr
+  enable_ssh              = var.enable_ssh
+  ssh_allowed_cidr        = var.ssh_allowed_cidr
   allow_direct_app_access = false
 }
 
@@ -69,12 +65,12 @@ module "flow_logs" {
 # ==============================================================================
 
 module "iam" {
-  source                = "../modules/iam"
-  project_name          = local.project_name
-  environment           = local.env
-  s3_poc_bucket_arn     = module.storage.bucket_arn
+  source                 = "../modules/iam"
+  project_name           = local.project_name
+  environment            = local.env
+  s3_poc_bucket_arn      = module.storage.bucket_arn
   app_config_secret_name = var.app_config_secret_name
-  route53_zone_id       = module.dns.zone_id
+  route53_zone_id        = module.dns.zone_id
 }
 
 # ==============================================================================
@@ -133,11 +129,11 @@ module "cache" {
   associate_public_ip  = true
 
   user_data = templatefile("${path.module}/../scripts/user-data-cache.sh", {
-    region                 = var.aws_region
-    project_name           = local.project_name
-    route53_zone_id        = module.dns.zone_id
-    dns_update_script      = file("${path.module}/../scripts/update-dns-record.sh")
-    dns_service_file       = file("${path.module}/../scripts/systemd/bounty-dns.service")
+    region            = var.aws_region
+    project_name      = local.project_name
+    route53_zone_id   = module.dns.zone_id
+    dns_update_script = file("${path.module}/../scripts/update-dns-record.sh")
+    dns_service_file  = file("${path.module}/../scripts/systemd/bounty-dns.service")
   })
 }
 
@@ -156,11 +152,11 @@ resource "aws_key_pair" "main" {
 # ==============================================================================
 
 module "dns" {
-  source        = "../modules/dns"
-  project_name  = local.project_name
-  environment   = local.env
-  vpc_id        = module.networking.vpc_id
-  db_private_ip  = module.db.private_ip
+  source           = "../modules/dns"
+  project_name     = local.project_name
+  environment      = local.env
+  vpc_id           = module.networking.vpc_id
+  db_private_ip    = module.db.private_ip
   cache_private_ip = module.cache.private_ip
   app_private_ip   = module.app.private_ip
 }
@@ -170,14 +166,14 @@ module "dns" {
 # ==============================================================================
 
 module "alb" {
-  source           = "../modules/alb"
-  project_name     = local.project_name
-  environment      = local.env
-  vpc_id           = module.networking.vpc_id
+  source            = "../modules/alb"
+  project_name      = local.project_name
+  environment       = local.env
+  vpc_id            = module.networking.vpc_id
   public_subnet_ids = module.networking.public_subnet_ids
-  app_sg_id        = module.networking.app_sg_id
-  certificate_arn  = var.certificate_arn
-  domain_name      = var.certbot_domain
+  app_sg_id         = module.networking.app_sg_id
+  certificate_arn   = var.certificate_arn
+  domain_name       = var.certbot_domain
 }
 
 # Allow ALB → nginx :80 on app EC2
@@ -208,19 +204,20 @@ module "app" {
   key_name             = aws_key_pair.main.key_name
   associate_public_ip  = true
   target_group_arn     = module.alb.target_group_arn
+  enable_tg_attachment = true
 
   user_data = templatefile("${path.module}/../scripts/user-data-app.sh", {
-    region            = var.aws_region
-    project_name      = local.project_name
-    s3_bucket_name    = module.storage.bucket_name
-    boilerplate_repo_url = var.boilerplate_repo_url
+    region                 = var.aws_region
+    project_name           = local.project_name
+    s3_bucket_name         = module.storage.bucket_name
+    boilerplate_repo_url   = var.boilerplate_repo_url
     app_config_secret_name = var.app_config_secret_name
-    db_host           = module.dns.db_host
-    cache_host        = module.dns.cache_host
-    route53_zone_id   = module.dns.zone_id
-    dns_update_script = file("${path.module}/../scripts/update-dns-record.sh")
-    dns_service_file  = file("${path.module}/../scripts/systemd/bounty-dns.service")
-    web_origin        = var.web_origin
+    db_host                = module.dns.db_host
+    cache_host             = module.dns.cache_host
+    route53_zone_id        = module.dns.zone_id
+    dns_update_script      = file("${path.module}/../scripts/update-dns-record.sh")
+    dns_service_file       = file("${path.module}/../scripts/systemd/bounty-dns.service")
+    web_origin             = var.web_origin
   })
 }
 

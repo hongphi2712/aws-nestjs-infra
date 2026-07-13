@@ -3,10 +3,22 @@ variable "environment" { type = string }
 variable "vpc_id" { type = string }
 variable "public_subnet_ids" { type = list(string) }
 variable "app_sg_id" { type = string }
-variable "certificate_arn" { type = string, default = "" }
-variable "domain_name" { type = string, default = "" }
-variable "idle_timeout" { type = number, default = 60 }
-variable "ssl_policy" { type = string, default = "ELBSecurityPolicy-TLS13-1-2-2021-06" }
+variable "certificate_arn" {
+  type    = string
+  default = ""
+}
+variable "domain_name" {
+  type    = string
+  default = ""
+}
+variable "idle_timeout" {
+  type    = number
+  default = 60
+}
+variable "ssl_policy" {
+  type    = string
+  default = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+}
 
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
@@ -23,17 +35,23 @@ resource "aws_security_group" "alb" {
 
   ingress {
     description = "HTTPS from internet"
-    from_port   = 443; to_port = 443; protocol = "tcp"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
   ingress {
     description = "HTTP from internet (redirect to HTTPS)"
-    from_port   = 80; to_port = 80; protocol = "tcp"
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
   egress {
     description = "Forward to app targets"
-    from_port   = 0; to_port = 0; protocol = "-1"
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
   tags = { Name = "${local.name_prefix}-alb-sg" }
@@ -70,7 +88,7 @@ resource "aws_lb_target_group" "app" {
 
   health_check {
     enabled             = true
-    path                = "/"
+    path                = "/health"
     port                = "traffic-port"
     protocol            = "HTTP"
     healthy_threshold   = 2
@@ -87,17 +105,45 @@ resource "aws_lb_target_group" "app" {
 # Listener: HTTP → redirect to HTTPS
 # ==============================================================================
 
+# HTTP listener: forward khi không có cert, redirect nếu có cert
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
   port              = 80
   protocol          = "HTTP"
 
-  default_action {
-    type = "redirect"
-    redirect {
-      port        = "443"
-      protocol    = "HTTPS"
-      status_code = "HTTP_301"
+  dynamic "default_action" {
+    for_each = var.certificate_arn != "" ? [1] : []
+    content {
+      type = "redirect"
+      redirect {
+        port        = "443"
+        protocol    = "HTTPS"
+        status_code = "HTTP_301"
+      }
+    }
+  }
+
+  dynamic "default_action" {
+    for_each = var.certificate_arn == "" ? [1] : []
+    content {
+      type             = "forward"
+      target_group_arn = aws_lb_target_group.app.arn
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "http_health" {
+  listener_arn = aws_lb_listener.http.arn
+  priority     = 10
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/health"]
     }
   }
 }

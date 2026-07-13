@@ -1,6 +1,6 @@
 variable "project_name" { type = string }
 variable "environment" { type = string }
-variable "instance_ids" { type = map(string) }  # { db, cache, app }
+variable "instance_ids" { type = map(string) } # { db, cache, app }
 variable "aws_region" { type = string }
 variable "lambda_source_file" { type = string }
 
@@ -28,22 +28,22 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "lambda" {
   name               = "${local.name_prefix}-lambda-auto-stop"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags = { Name = "${local.name_prefix}-lambda-auto-stop" }
+  tags               = { Name = "${local.name_prefix}-lambda-auto-stop" }
 }
 
 data "aws_iam_policy_document" "lambda_policy" {
   statement {
-    effect = "Allow"
-    actions = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
+    effect    = "Allow"
+    actions   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["arn:aws:logs:*:*:*"]
   }
   statement {
-    effect = "Allow"
-    actions = ["ec2:DescribeInstances"]
+    effect    = "Allow"
+    actions   = ["ec2:DescribeInstances"]
     resources = ["*"]
   }
   statement {
-    effect = "Allow"
+    effect  = "Allow"
     actions = ["ec2:StopInstances"]
     resources = [
       "arn:aws:ec2:*:*:instance/${var.instance_ids.db}",
@@ -67,11 +67,11 @@ data "archive_file" "lambda_zip" {
 }
 
 resource "aws_lambda_function" "auto_stop" {
-  function_name = "${local.name_prefix}-auto-stop"
-  role          = aws_iam_role.lambda.arn
-  handler       = "auto_stop.handler"
-  runtime       = "python3.12"
-  timeout       = 60
+  function_name    = "${local.name_prefix}-auto-stop"
+  role             = aws_iam_role.lambda.arn
+  handler          = "auto_stop.handler"
+  runtime          = "python3.12"
+  timeout          = 60
   filename         = data.archive_file.lambda_zip.output_path
   source_code_hash = data.archive_file.lambda_zip.output_base64sha256
   environment {
@@ -80,7 +80,7 @@ resource "aws_lambda_function" "auto_stop" {
       TF_REGION    = var.aws_region
     }
   }
-  tags = { Name = "${local.name_prefix}-auto-stop" }
+  tags       = { Name = "${local.name_prefix}-auto-stop" }
   depends_on = [aws_iam_role_policy.lambda]
 }
 
@@ -102,7 +102,7 @@ resource "aws_lambda_permission" "sns" {
 locals {
   sub_alarms = {
     for k, id in var.instance_ids : k => {
-      alarm_name = "${local.name_prefix}-idle-${k}"
+      alarm_name  = "${local.name_prefix}-idle-${k}"
       instance_id = id
     }
   }
@@ -114,13 +114,17 @@ resource "aws_cloudwatch_metric_alarm" "idle" {
   alarm_name          = each.value.alarm_name
   alarm_description   = "${each.key} idle (CPU < 5% / 2h)"
   comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 24; threshold = 5
-  metric_name = "CPUUtilization"; namespace = "AWS/EC2"
-  period = 300; statistic = "Average"
-  treat_missing_data = "notBreaching"
-  dimensions = { InstanceId = each.value.instance_id }
-  alarm_actions = []; ok_actions = []
-  tags = { Name = each.value.alarm_name }
+  evaluation_periods  = 24
+  threshold           = 5
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/EC2"
+  period              = 300
+  statistic           = "Average"
+  treat_missing_data  = "notBreaching"
+  dimensions          = { InstanceId = each.value.instance_id }
+  alarm_actions       = []
+  ok_actions          = []
+  tags                = { Name = each.value.alarm_name }
 }
 
 # Composite alarm: ALL 3 idle
@@ -132,5 +136,5 @@ resource "aws_cloudwatch_composite_alarm" "idle_all" {
   ])
   alarm_actions = [aws_sns_topic.auto_stop.arn]
   ok_actions    = []
-  tags = { Name = "${local.name_prefix}-idle-all" }
+  tags          = { Name = "${local.name_prefix}-idle-all" }
 }

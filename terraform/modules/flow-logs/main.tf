@@ -1,8 +1,14 @@
 variable "project_name" { type = string }
 variable "environment" { type = string }
 variable "vpc_id" { type = string }
-variable "traffic_type" { type = string, default = "ALL" }
-variable "retention_in_days" { type = number, default = 14 }
+variable "traffic_type" {
+  type    = string
+  default = "ALL"
+}
+variable "retention_in_days" {
+  type    = number
+  default = 14
+}
 
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
@@ -12,7 +18,7 @@ locals {
 resource "aws_cloudwatch_log_group" "flow_logs" {
   name              = "/aws/vpc-flow-logs/${local.name_prefix}"
   retention_in_days = var.retention_in_days
-  tags = { Name = "${local.name_prefix}-flow-logs" }
+  tags              = { Name = "${local.name_prefix}-flow-logs" }
 }
 
 # IAM role for Flow Logs publishing
@@ -29,7 +35,7 @@ data "aws_iam_policy_document" "flow_logs_assume_role" {
 resource "aws_iam_role" "flow_logs" {
   name               = "${local.name_prefix}-flow-logs-role"
   assume_role_policy = data.aws_iam_policy_document.flow_logs_assume_role.json
-  tags = { Name = "${local.name_prefix}-flow-logs-role" }
+  tags               = { Name = "${local.name_prefix}-flow-logs-role" }
 }
 
 data "aws_iam_policy_document" "flow_logs_policy" {
@@ -58,7 +64,7 @@ resource "aws_flow_log" "main" {
   log_destination = aws_cloudwatch_log_group.flow_logs.arn
   traffic_type    = var.traffic_type
   vpc_id          = var.vpc_id
-  tags = { Name = "${local.name_prefix}-flow-logs" }
+  tags            = { Name = "${local.name_prefix}-flow-logs" }
 }
 
 output "log_group_name" { value = aws_cloudwatch_log_group.flow_logs.name }

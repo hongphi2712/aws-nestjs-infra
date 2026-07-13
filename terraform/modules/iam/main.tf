@@ -2,7 +2,10 @@ variable "project_name" { type = string }
 variable "environment" { type = string }
 variable "s3_poc_bucket_arn" { type = string }
 variable "app_config_secret_name" { type = string }
-variable "route53_zone_id" { type = string, default = "" }
+variable "route53_zone_id" {
+  type    = string
+  default = ""
+}
 
 data "aws_caller_identity" "current" {}
 
@@ -27,44 +30,50 @@ data "aws_iam_policy_document" "ec2_assume_role" {
 resource "aws_iam_role" "app" {
   name               = "${var.project_name}-${var.environment}-app-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
-  tags = { Name = "${var.project_name}-${var.environment}-app-role" }
+  tags               = { Name = "${var.project_name}-${var.environment}-app-role" }
 }
 
 data "aws_iam_policy_document" "app_policy" {
   # S3: list buckets
   statement {
-    sid = "S3List"; effect = "Allow"
-    actions = ["s3:ListBucket", "s3:GetBucketLocation"]
+    sid       = "S3List"
+    effect    = "Allow"
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
     resources = [var.s3_poc_bucket_arn]
   }
   # S3: read/write objects
   statement {
-    sid = "S3ReadWrite"; effect = "Allow"
-    actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    sid       = "S3ReadWrite"
+    effect    = "Allow"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     resources = ["${var.s3_poc_bucket_arn}/*"]
   }
   # Secrets Manager: app config
   statement {
-    sid = "GetAppConfig"; effect = "Allow"
-    actions = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+    sid       = "GetAppConfig"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
     resources = ["arn:aws:secretsmanager:*:*:secret:${var.app_config_secret_name}*"]
   }
   # Secrets Manager: GitHub PAT (cho git clone)
   statement {
-    sid = "GetGitHubPAT"; effect = "Allow"
-    actions = ["secretsmanager:GetSecretValue"]
+    sid       = "GetGitHubPAT"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
     resources = ["arn:aws:secretsmanager:*:*:secret:${var.project_name}/github-pat*"]
   }
   # EC2 describe (cho DNS update script)
   statement {
-    sid = "DescribeInstances"; effect = "Allow"
-    actions = ["ec2:DescribeInstances", "ec2:DescribeTags"]
+    sid       = "DescribeInstances"
+    effect    = "Allow"
+    actions   = ["ec2:DescribeInstances", "ec2:DescribeTags"]
     resources = ["*"]
   }
   # Route53 (cho DNS update at boot)
   statement {
-    sid = "Route53Update"; effect = "Allow"
-    actions = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
+    sid       = "Route53Update"
+    effect    = "Allow"
+    actions   = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
     resources = var.route53_zone_id != "" ? ["arn:aws:route53:::hostedzone/${var.route53_zone_id}"] : ["arn:aws:route53:::hostedzone/*"]
   }
 }
@@ -97,26 +106,29 @@ resource "aws_iam_instance_profile" "app" {
 resource "aws_iam_role" "db" {
   name               = "${var.project_name}-${var.environment}-db-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
-  tags = { Name = "${var.project_name}-${var.environment}-db-role" }
+  tags               = { Name = "${var.project_name}-${var.environment}-db-role" }
 }
 
 data "aws_iam_policy_document" "db_policy" {
   # Secrets Manager: chỉ đọc app config (cần db_password cho CREATE USER)
   statement {
-    sid = "GetAppConfig"; effect = "Allow"
-    actions = ["secretsmanager:GetSecretValue"]
+    sid       = "GetAppConfig"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
     resources = ["arn:aws:secretsmanager:*:*:secret:${var.app_config_secret_name}*"]
   }
   # EC2 describe (cho DNS update)
   statement {
-    sid = "DescribeInstances"; effect = "Allow"
-    actions = ["ec2:DescribeInstances", "ec2:DescribeTags"]
+    sid       = "DescribeInstances"
+    effect    = "Allow"
+    actions   = ["ec2:DescribeInstances", "ec2:DescribeTags"]
     resources = ["*"]
   }
   # Route53 (cho DNS update at boot)
   statement {
-    sid = "Route53Update"; effect = "Allow"
-    actions = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
+    sid       = "Route53Update"
+    effect    = "Allow"
+    actions   = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
     resources = var.route53_zone_id != "" ? ["arn:aws:route53:::hostedzone/${var.route53_zone_id}"] : ["arn:aws:route53:::hostedzone/*"]
   }
 }
@@ -149,20 +161,22 @@ resource "aws_iam_instance_profile" "db" {
 resource "aws_iam_role" "cache" {
   name               = "${var.project_name}-${var.environment}-cache-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
-  tags = { Name = "${var.project_name}-${var.environment}-cache-role" }
+  tags               = { Name = "${var.project_name}-${var.environment}-cache-role" }
 }
 
 data "aws_iam_policy_document" "cache_policy" {
   # EC2 describe (cho DNS update)
   statement {
-    sid = "DescribeInstances"; effect = "Allow"
-    actions = ["ec2:DescribeInstances", "ec2:DescribeTags"]
+    sid       = "DescribeInstances"
+    effect    = "Allow"
+    actions   = ["ec2:DescribeInstances", "ec2:DescribeTags"]
     resources = ["*"]
   }
   # Route53 (cho DNS update at boot)
   statement {
-    sid = "Route53Update"; effect = "Allow"
-    actions = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
+    sid       = "Route53Update"
+    effect    = "Allow"
+    actions   = ["route53:ChangeResourceRecordSets", "route53:GetChange", "route53:ListResourceRecordSets"]
     resources = var.route53_zone_id != "" ? ["arn:aws:route53:::hostedzone/${var.route53_zone_id}"] : ["arn:aws:route53:::hostedzone/*"]
   }
 }
@@ -193,8 +207,8 @@ resource "aws_iam_instance_profile" "cache" {
 # ==============================================================================
 
 output "app_instance_profile" { value = aws_iam_instance_profile.app.name }
-output "db_instance_profile"  { value = aws_iam_instance_profile.db.name }
+output "db_instance_profile" { value = aws_iam_instance_profile.db.name }
 output "cache_instance_profile" { value = aws_iam_instance_profile.cache.name }
-output "app_role_name"  { value = aws_iam_role.app.name }
-output "db_role_name"   { value = aws_iam_role.db.name }
+output "app_role_name" { value = aws_iam_role.app.name }
+output "db_role_name" { value = aws_iam_role.db.name }
 output "cache_role_name" { value = aws_iam_role.cache.name }

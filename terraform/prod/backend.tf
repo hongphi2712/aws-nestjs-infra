@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.6.0"
+  required_version = ">= 1.10.0"
 
   required_providers {
     aws = {
@@ -19,16 +19,15 @@ terraform {
     #   -backend-config="bucket=bounty-tf-state-<your-name>" \
     #   -backend-config="key=bounty-infra/prod.tfstate" \
     #   -backend-config="region=ap-southeast-1" \
-    #   -backend-config="dynamodb_table=bounty-tf-lock"
+    #   -backend-config="use_lockfile=true"
   }
 }
 
 provider "aws" {
-  region  = var.aws_region
-  profile = "terraform-deployer"
+  region = var.aws_region
 
   assume_role {
-    role_arn     = "arn:aws:iam::470226123486:role/TerraformDeployRole"
+    role_arn     = var.terraform_deploy_role_arn
     session_name = "TerraformSession"
   }
 

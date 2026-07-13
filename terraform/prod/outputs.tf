@@ -4,13 +4,13 @@ output "app_public_ip" {
 }
 
 output "app_dns_name" {
-  description = "App domain name"
-  value       = var.certbot_domain
+  description = "App domain name (empty if not configured)"
+  value       = var.certbot_domain != "" ? var.certbot_domain : module.alb.alb_dns_name
 }
 
 output "app_url" {
-  description = "App HTTPS URL"
-  value       = "https://${var.certbot_domain}"
+  description = "App URL"
+  value       = var.certbot_domain != "" ? "https://${var.certbot_domain}" : "http://${module.alb.alb_dns_name}"
 }
 
 output "db_private_dns" {
@@ -54,7 +54,7 @@ output "vpc_id" {
 output "flow_logs" {
   description = "VPC Flow Logs configuration"
   value = {
-    log_group = module.flow_logs.log_group_name
+    log_group   = module.flow_logs.log_group_name
     flow_log_id = module.flow_logs.flow_log_id
   }
 }
@@ -71,7 +71,7 @@ output "alb_zone_id" {
 
 output "assume_role_arn" {
   description = "IAM role used by Terraform provider (AssumeRole)"
-  value       = "arn:aws:iam::470226123486:role/TerraformDeployRole"
+  value       = var.terraform_deploy_role_arn
 }
 
 output "security_groups" {
@@ -102,4 +102,3 @@ output "app_config_secret_keys" {
   value       = sort(keys(jsondecode(data.aws_secretsmanager_secret_version.app_config.secret_string)))
   sensitive   = true
 }
-

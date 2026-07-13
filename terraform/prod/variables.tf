@@ -22,6 +22,12 @@ variable "owner" {
   default     = "devops"
 }
 
+variable "terraform_deploy_role_arn" {
+  description = "IAM role ARN Terraform must assume for all AWS API calls. Create it first with scripts/setup/setup-iam-terraform-deployer.sh."
+  type        = string
+  default     = "arn:aws:iam::470226123486:role/TerraformDeployRole"
+}
+
 # Network
 variable "vpc_cidr" {
   description = "VPC CIDR block"
@@ -87,9 +93,9 @@ variable "web_origin" {
 }
 
 variable "certbot_domain" {
-  description = "Domain for Let's Encrypt certificate"
+  description = "Domain name for Route53 alias and ACM cert. Set to '' if not using custom domain."
   type        = string
-  default     = "bounty.example.com"
+  default     = ""
 }
 
 variable "certbot_email" {

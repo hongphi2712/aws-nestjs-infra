@@ -31,13 +31,13 @@ data "aws_ami" "ubuntu_24_04" {
 # ==============================================================================
 
 module "networking" {
-  source         = "../modules/networking"
-  project_name   = local.project_name
-  environment    = local.env
-  aws_region     = var.aws_region
-  vpc_cidr       = "10.1.0.0/16"
-  enable_ssh     = false
-  ssh_allowed_cidr = "0.0.0.0/0"
+  source                  = "../modules/networking"
+  project_name            = local.project_name
+  environment             = local.env
+  aws_region              = var.aws_region
+  vpc_cidr                = "10.1.0.0/16"
+  enable_ssh              = false
+  ssh_allowed_cidr        = "0.0.0.0/0"
   allow_direct_app_access = true
 }
 
@@ -109,11 +109,11 @@ module "cache" {
   ami_id               = data.aws_ami.ubuntu_24_04.id
 
   user_data = templatefile("${path.module}/../scripts/user-data-cache.sh", {
-    region                 = var.aws_region
-    project_name           = local.project_name
-    route53_zone_id        = module.dns.zone_id
-    dns_update_script      = file("${path.module}/../scripts/update-dns-record.sh")
-    dns_service_file       = file("${path.module}/../scripts/systemd/bounty-dns.service")
+    region            = var.aws_region
+    project_name      = local.project_name
+    route53_zone_id   = module.dns.zone_id
+    dns_update_script = file("${path.module}/../scripts/update-dns-record.sh")
+    dns_service_file  = file("${path.module}/../scripts/systemd/bounty-dns.service")
   })
 }
 
@@ -134,17 +134,17 @@ module "app" {
   enable_eip           = true
 
   user_data = templatefile("${path.module}/../scripts/user-data-app.sh", {
-    region            = var.aws_region
-    project_name      = local.project_name
-    s3_bucket_name    = "${var.project_name}-staging-poc"
-    boilerplate_repo_url = var.boilerplate_repo_url
+    region                 = var.aws_region
+    project_name           = local.project_name
+    s3_bucket_name         = "${var.project_name}-staging-poc"
+    boilerplate_repo_url   = var.boilerplate_repo_url
     app_config_secret_name = var.app_config_secret_name
-    db_host           = module.dns.db_host
-    cache_host        = module.dns.cache_host
-    route53_zone_id   = module.dns.zone_id
-    dns_update_script = file("${path.module}/../scripts/update-dns-record.sh")
-    dns_service_file  = file("${path.module}/../scripts/systemd/bounty-dns.service")
-    web_origin        = var.web_origin
+    db_host                = module.dns.db_host
+    cache_host             = module.dns.cache_host
+    route53_zone_id        = module.dns.zone_id
+    dns_update_script      = file("${path.module}/../scripts/update-dns-record.sh")
+    dns_service_file       = file("${path.module}/../scripts/systemd/bounty-dns.service")
+    web_origin             = var.web_origin
   })
 }
 
@@ -153,11 +153,11 @@ module "app" {
 # ==============================================================================
 
 module "dns" {
-  source        = "../modules/dns"
-  project_name  = local.project_name
-  environment   = local.env
-  vpc_id        = module.networking.vpc_id
-  db_private_ip  = module.db.private_ip
+  source           = "../modules/dns"
+  project_name     = local.project_name
+  environment      = local.env
+  vpc_id           = module.networking.vpc_id
+  db_private_ip    = module.db.private_ip
   cache_private_ip = module.cache.private_ip
   app_private_ip   = module.app.private_ip
 }

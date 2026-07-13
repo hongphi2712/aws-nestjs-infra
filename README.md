@@ -83,11 +83,11 @@ bounty-infra/
                                │
                     ┌──────────▼──────────────────┐
                     │ Terraform provider           │
-                    │ (tự động assume role)        │
+                    │ (sau khi bootstrap role)     │
                     └─────────────────────────────┘
 ```
 
-User `terraform-deployer` **KHÔNG có AdministratorAccess**. Chỉ có quyền `sts:AssumeRole` vào role `TerraformDeployRole` với scoped policy. Terraform provider tự động assume role khi chạy.
+User `terraform-deployer` chỉ cần quyền `sts:AssumeRole` vào `TerraformDeployRole` với MFA. Terraform S3 backend và provider đều assume role này; tạo role trước bằng setup script rồi mới chạy `terraform init/plan`.
 
 ---
 
@@ -96,7 +96,7 @@ User `terraform-deployer` **KHÔNG có AdministratorAccess**. Chỉ có quyền 
 ### Prerequisites
 
 - AWS account with appropriate permissions
-- Terraform >= 1.6
+- Terraform >= 1.10
 - AWS CLI configured
 - Domain (optional, for HTTPS)
 
@@ -116,10 +116,10 @@ export AWS_PROFILE=terraform-deployer
 ### 2. Bootstrap State Backend
 
 ```bash
-# S3 state bucket + DynamoDB lock table
+# S3 state bucket with native lockfile
 aws s3 mb s3://bounty-tf-state-<your-name> --region us-east-1
 aws s3api put-bucket-versioning --bucket bounty-tf-state-<your-name> --versioning-configuration Status=Enabled
-aws dynamodb create-table --table-name bounty-tf-lock --attribute-definitions AttributeName=LockID,AttributeType=S --key-schema AttributeName=LockID,KeyType=HASH --billing-mode PAY_PER_REQUEST --region us-east-1
+# Terraform init will use -backend-config="use_lockfile=true"; no DynamoDB lock table needed.
 ```
 
 ### 3. Create Secrets
@@ -146,10 +146,13 @@ terraform init \
   -backend-config="bucket=bounty-tf-state-<your-name>" \
   -backend-config="key=bounty-infra/prod.tfstate" \
   -backend-config="region=ap-southeast-1" \
-  -backend-config="dynamodb_table=bounty-tf-lock" \
+  -backend-config="use_lockfile=true" \
+  -backend-config="assume_role.role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole" \
+  -backend-config="assume_role.session_name=TerraformBackendSession" \
   -backend-config="profile=$AWS_PROFILE"
 
-terraform plan -out=tfplan
+terraform plan -out=tfplan \
+  -var="terraform_deploy_role_arn=arn:aws:iam::<account-id>:role/TerraformDeployRole"
 terraform apply tfplan
 ```
 
