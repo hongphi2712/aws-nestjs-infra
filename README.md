@@ -1,6 +1,6 @@
-# bounty-infra
+# aws-platform-infra
 
-Infrastructure-as-Code for the **Bounty Bug Bounty Platform** — a HackerOne-like security platform running on AWS.
+Terraform-based AWS infrastructure for deploying a production application platform.
 
 > **Portfolio project** demonstrating multi-environment Terraform, AWS architecture, Docker orchestration, CI/CD pipelines, and security automation.
 
@@ -39,7 +39,7 @@ SSH is **closed** — access via SSM Session Manager only.
 ## Project Structure
 
 ```
-bounty-infra/
+aws-platform-infra/
 ├── .github/workflows/          # CI/CD pipelines
 ├── terraform/
 │   ├── modules/                # 10 reusable Terraform modules
@@ -125,7 +125,7 @@ aws s3api put-bucket-versioning --bucket bounty-tf-state-<your-name> --versionin
 ### 3. Create Secrets
 
 ```bash
-aws secretsmanager create-secret --name bounty-infra/app-config --secret-string '{
+aws secretsmanager create-secret --name bounty/app-config --secret-string '{
   "master_key": "'$(openssl rand -base64 32)'",
   "jwt_secret": "'$(openssl rand -base64 64)'",
   "db_password": "'$(openssl rand -base64 16)'",

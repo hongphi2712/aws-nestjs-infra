@@ -1,5 +1,5 @@
 ###############################################################################
-# Production Environment — bounty-infra
+# Production Environment - aws-platform-infra
 # Deploys 3 EC2 instances (db, cache, app) with ALB + full monitoring
 ###############################################################################
 

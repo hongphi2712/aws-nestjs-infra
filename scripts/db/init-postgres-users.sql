@@ -1,4 +1,4 @@
--- Initialize PostgreSQL users for Bounty platform
+-- Initialize PostgreSQL users for the application platform
 -- Runs on first DB init (docker-entrypoint-initdb.d)
 -- Sets up app_user (runtime) and migrator (Prisma migrations)
 

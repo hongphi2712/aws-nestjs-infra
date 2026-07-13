@@ -1,5 +1,5 @@
 [Unit]
-Description=Bounty DNS auto-update (Route 53)
+Description=Application DNS auto-update (Route 53)
 After=network-online.target
 Wants=network-online.target
 

@@ -118,7 +118,7 @@ chmod +x /usr/local/bin/update-dns-record.sh
 
 cat > /etc/systemd/system/bounty-dns.service << 'SERVICE'
 [Unit]
-Description=Bounty DNS auto-update (Route 53)
+Description=Application DNS auto-update (Route 53)
 After=network-online.target
 Wants=network-online.target
 [Service]

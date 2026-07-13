@@ -1,5 +1,5 @@
 ###############################################################################
-# Staging Environment — bounty-infra
+# Staging Environment - aws-platform-infra
 # Separate VPC (10.1.0.0/16), 3 EC2, isolated Route53 zone
 # Shares IAM roles and SM secret with prod for simplicity
 ###############################################################################

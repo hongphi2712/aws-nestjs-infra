@@ -1,7 +1,7 @@
-# AGENTS.md — bounty-infra
+# AGENTS.md - aws-platform-infra
 
-Infrastructure-as-Code project for the Bounty Bug Bounty Platform.
-Manages AWS infrastructure for 9-domain NestJS monolith across 3 EC2 instances.
+Infrastructure-as-Code project for a production-ready AWS application platform.
+Manages AWS infrastructure for a NestJS application stack across 3 EC2 instances.
 
 ## Auth flow
 
