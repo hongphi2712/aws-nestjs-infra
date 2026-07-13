@@ -1,0 +1,13 @@
+[Unit]
+Description=Bounty DNS auto-update (Route 53)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/update-dns-record.sh
+StandardOutput=journal
+User=root
+
+[Install]
+WantedBy=multi-user.target

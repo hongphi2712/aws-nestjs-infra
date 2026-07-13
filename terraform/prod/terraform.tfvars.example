@@ -1,0 +1,40 @@
+# ============================================
+# Terraform variables — copy to terraform.tfvars
+# ============================================
+
+aws_region = "ap-southeast-1"
+project_name = "bounty"
+environment = "prod"
+
+# EC2 instance types (t2.micro for free tier)
+db_instance_type    = "t2.micro"
+cache_instance_type = "t2.micro"
+app_instance_type   = "t2.micro"
+
+# SSH (SSM-only recommended)
+enable_ssh       = false
+ssh_allowed_cidr = "0.0.0.0/0"
+
+# Path to SSH public key
+public_key_path = "~/.ssh/bounty-key.pub"
+
+# GitHub repo (NestJS boilerplate to deploy)
+boilerplate_repo_url = "https://github.com/brocoders/nestjs-boilerplate.git"
+
+# AWS Secrets Manager secret name
+# Must contain JSON with: master_key, jwt_secret, db_password, db_migrator_password
+app_config_secret_name = "bounty/app-config"
+
+# Web origin (CORS)
+web_origin = "http://localhost:3000"
+
+# Let's Encrypt
+certbot_domain = "bounty.example.com"
+certbot_email  = "admin@example.com"
+
+# S3 CORS (restrict in production)
+cors_allowed_origins = ["https://bounty.example.com", "https://www.bounty.example.com"]
+
+# ACM certificate ARN for ALB HTTPS (required for HTTPS, set to "" for HTTP-only)
+# Create via: aws acm request-certificate --domain-name bounty.example.com --validation-method DNS
+# certificate_arn = "arn:aws:acm:ap-southeast-1:470226123486:certificate/your-cert-id"

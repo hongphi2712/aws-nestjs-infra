@@ -1,0 +1,36 @@
+# Terraform
+terraform/**/.terraform/
+terraform/**/terraform.tfstate*
+terraform/**/*.tfplan
+terraform/**/*.tfplan.*
+terraform/**/terraform.tfvars
+terraform/**/crash.log
+terraform/**/crash.*.log
+terraform/**/override.tf
+
+# Lambda
+lambda/**/*.zip
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Secrets
+*.pem
+*.key
+*.pkcs8
+!scripts/security/*.allowlist.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
